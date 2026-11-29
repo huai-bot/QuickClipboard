@@ -270,7 +270,14 @@ async fn check_updates(app: &AppHandle, should_open_window: bool) -> Result<bool
     let current_version = app.package_info().version.to_string();
     let is_current_prerelease = is_prerelease(&current_version);
 
-    let entry_url = "https://api.quickclipboard.cn/update/latest.json";
+    // Fork builds use manual releases and never query the upstream update service.
+    let Some(entry_url) = app.config().plugins.0.get("updater")
+        .and_then(|config| config.get("endpoints"))
+        .and_then(|endpoints| endpoints.get(0))
+        .and_then(serde_json::Value::as_str)
+    else {
+        return Err("Automatic updates are disabled in this fork. See https://github.com/huai-bot/QuickClipboard/releases.".into());
+    };
 
     let mut stable_json_url: Option<String> = None;
     let mut beta_json_url: Option<String> = None;
